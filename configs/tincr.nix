@@ -1,5 +1,7 @@
 { config, ... }: let
-  # tincr mesh between spezi and udo.
+  # tincr mesh: spezi + udo (both behind NAT) connect out to marika,
+  # a public relay VM. marika runs tincd from the .deb (not this
+  # module); it is listed in hosts so the others can reach it.
   # tincd is built from source via the tincr flake (pinned here).
   # The module needs systemd-networkd for the TUN device; it sets
   # networking.useNetworkd = true (mkDefault). NetworkManager keeps
@@ -10,10 +12,6 @@
   quirks.udo.ipv4addr = "10.21.0.2";
 
   cfg = quirks.${config.networking.hostName};
-  peer = {
-    spezi = "udo";
-    udo = "spezi";
-  }.${config.networking.hostName};
 in {
   imports = [ tincr.nixosModules.tincr ];
 
@@ -33,14 +31,20 @@ in {
       # Put the printed public key into hosts below.
       ed25519PrivateKeyFile = "/etc/panda/secrets/tincr/ed25519_key.priv";
       addresses = [ "${cfg.ipv4addr}/24" ];
-      connectTo = [ peer ];
+      connectTo = [ "marika" ];
       openFirewall = true;
       hosts = {
         spezi = ''
           Subnet = 10.21.0.1/32
+          Ed25519PublicKey = mVzh1dQ/So2+5iyqlGuRmvDm5DkFjwbSSeECx/4lD3M
         '';
         udo = ''
           Subnet = 10.21.0.2/32
+        '';
+        marika = ''
+          Address = 92.5.137.67
+          Subnet = 10.21.0.3/32
+          Ed25519PublicKey = TwP+P38yoXndxe8ac26FsQLd8QMO3Mb029846xGKu1G
         '';
       };
     };
